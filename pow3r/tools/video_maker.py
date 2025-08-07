@@ -229,7 +229,8 @@ class PyplotSegment (FrameArraySegment):
 
             # Convert the canvas to a NumPy array
             assert (width, height) == canvas.get_width_height()
-            res = np.frombuffer(canvas.tostring_rgb(), dtype='uint8').reshape(height, width, 3)
+            data = np.frombuffer(canvas.tostring_argb(), dtype='uint8').reshape(height, width, 4)
+            res = data[:, :, 1:4]  # 只保留RGB通道，去除Alpha通道
             pl.close(fig)
 
         if expedite:

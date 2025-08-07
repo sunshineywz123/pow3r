@@ -131,3 +131,11 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+dust3r
+fine.npz
+assets/1736503212799999870.jpg
+assets/1736503213499999830.jpg
+output/*
+*.pyc
+pred1.ply
+pred2.ply

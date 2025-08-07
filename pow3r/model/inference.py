@@ -503,24 +503,37 @@ class AsymmetricSliding (CoarseToFine):
         self.print_auxiliary_info(fine_view1, fine_view2)
 
         # coarse pass?
+        # 对输入的fine_view1和fine_view2进行下采样,生成粗糙分辨率的视图
         coarse_view1, coarse_view2 = [self.downscale_long_side(v,max(self.crop_resolution)) for v in (fine_view1, fine_view2)]
 
+        # 如果bootstrap_depth是字符串且包含'c2f',则执行粗到细的深度引导
         if isinstance(self.bootstrap_depth, str) and 'c2f' in self.bootstrap_depth:
+            # 对粗糙分辨率的视图对进行推理
             coarse_preds = self.auto_inference_with_info(coarse_view1, coarse_view2)
+            # 可视化预测结果(已注释)
             # viz_pred((coarse_view1, coarse_view2),coarse_preds)
+            # 保存粗糙分辨率的中间结果
             save_tmp('coarse', (coarse_view1, coarse_view2), coarse_preds)
 
+            # 如果需要对fine1进行深度引导
             if 'fine1' in self.bootstrap_depth:
+                # 将粗糙预测结果中的深度信息迁移到fine_view1
                 fine_view1 = self.transfer_guidance(coarse_preds[0], fine_view1)
 
+            # 如果需要对coarse2进行深度引导
             if 'coarse2' in self.bootstrap_depth:
+                # 将粗糙预测结果中的深度添加到coarse_view2
                 add_depth(coarse_view2, self.get_depth(coarse_preds[1]))
 
-        # fine pass
+        # 细节处理阶段
+        # 获取fine_view1的图块位置
         tiles = self.get_tile_pos(fine_view1, fine_view1)
+        # 对每个图块进行前向处理
         pred1, pred2 = self.forward_tiles(fine_view1, coarse_view2, tiles)
+        # 将pred2上采样到fine_view2的尺寸
         pred2 = self.lame_upscale(pred2, *fine_view2['img'].shape[-2:])
 
+        # 保存细节处理的结果
         save_tmp('fine', (fine_view1, fine_view2), (pred1, pred2))
         return pred1, pred2
 
