@@ -139,6 +139,3 @@ output/*
 *.pyc
 pred1.ply
 pred2.ply
-
-dust3r/croco/models/__pycache__
-dust3r/croco/models/curope
