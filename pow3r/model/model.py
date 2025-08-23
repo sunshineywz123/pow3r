@@ -211,6 +211,7 @@ class Pow3R (CroCoNet):
         return (shape1, shape2), (feat1, feat2), (pos1, pos2)
 
     def _decoder(self, f1, pos1, f2, pos2, relpose1=None, relpose2=None):
+        # relpose1 relpose2 shape = (B, 4, 4)
         final_output = [(f1, f2)] # before projection
 
         # project to decoder dim
@@ -223,6 +224,8 @@ class Pow3R (CroCoNet):
            cls2 = self.cls_token2[None,None].expand(len(f2),1,-1).clone()
 
         if relpose1 is not None: # shape = (B, 4, 4)
+            if not isinstance(relpose1, torch.Tensor):
+                relpose1 = torch.from_numpy(relpose1).to(next(self.parameters()).device)
             pose_emb1 = self.pose_embed(relpose1[:,:3].flatten(1)).unsqueeze(1)
             if self.mode.startswith('embed'): 
                 if self.dec_cls:
@@ -233,6 +236,8 @@ class Pow3R (CroCoNet):
             pose_emb1 = None
 
         if relpose2 is not None: # shape = (B, 4, 4)
+            if not isinstance(relpose2, torch.Tensor):
+                relpose2 = torch.from_numpy(relpose2).to(next(self.parameters()).device)
             pose_emb2 = self.pose_embed(relpose2[:,:3].flatten(1)).unsqueeze(1)
             if self.mode.startswith('embed'): 
                 if self.dec_cls:
@@ -277,7 +282,7 @@ class Pow3R (CroCoNet):
         # combine all ref images into object-centric representation
         dec1, dec2 = self._decoder(feat1, pos1, feat2, pos2, 
                             relpose1=view1.get('known_pose'), relpose2=view2.get('known_pose'))
-        with torch.amp.autocast("cuda",enabled=False):
+        with torch.cuda.amp.autocast(enabled=False):
             res1 = self._downstream_head(1, [tok.float() for tok in dec1], shape1)
             res2 = self._downstream_head(2, [tok.float() for tok in dec2], shape2)
 
